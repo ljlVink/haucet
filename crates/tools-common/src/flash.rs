@@ -37,6 +37,8 @@ pub enum FlashStep {
     FastbootFlash {
         partition: String,
         file: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_ultraflash: bool,
     },
     FastbootErase {
         partition: String,
@@ -115,7 +117,7 @@ impl FlashStep {
                     at()
                 );
             }
-            Self::FastbootFlash { partition, file } => {
+            Self::FastbootFlash { partition, file, .. } => {
                 ensure!(
                     is_fastboot_token(partition),
                     "{} partition must be a single non-empty word",

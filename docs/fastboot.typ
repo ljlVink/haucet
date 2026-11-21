@@ -176,11 +176,11 @@
 
 `ultraflash` 是私有流式刷写状态.它把目标分区选择、标准 `download` 数据传输和显式收尾组合为一次会话, 适用于 `system`、`vendor` 等大镜像.目标不支持时退回标准 Fastboot `download` + `flash`.
 
-固件的 ultraflash 会话不适用于 `oeminfo`, haucet 在协议层对该分区特判：不发送 `ultraflash:oeminfo`, 始终走标准 `download` + `flash` 路径.
+要跳过私有协议握手，可用 `haucet fastboot flash --no-ultraflash vendor vendor.img`。此时不发送 `ultraflash:<partition>` 或收尾命令 `ultraflash`，直接走标准 Fastboot 刷写路径。
+
 
 `download` 的长度字段是 8 位十六进制无符号数：2 GiB 编码为 `80000000`，单次上限为 `ffffffff` 字节。镜像达到 4 GiB 时，haucet 不发 `ultraflash`，改走标准路径，按 `max-download-size` 分块刷写。
 
-设备的 `DATA` 回包长度必须与请求完全相同。不一致时，haucet 会报告请求值和回包值，不发送镜像数据，也不发送会话收尾命令：此时设备可能仍将后续字节视为镜像内容。
 
 
 #table(

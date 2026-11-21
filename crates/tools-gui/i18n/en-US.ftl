@@ -325,6 +325,7 @@ target-partition = Target partition
 target-partition-hint = Partition name, such as updater, ramdisk, or vendor
 flash-data-warning = ⚠ Flashing overwrites partition data on the device. Verify the partition name and image.
 flash-image-hint = Flash the image to the target partition (raw and Android sparse formats are supported)
+flash-skip-ultraflash = Skip ultraflash handshake (use standard flashing)
 status-parse-error = Unable to parse detection result: {$error}
 
 fastboot-storage-title = Analyse storage

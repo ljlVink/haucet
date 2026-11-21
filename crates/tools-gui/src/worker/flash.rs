@@ -64,7 +64,7 @@ fn describe_tr(step: &FlashStep) -> String {
         FlashStep::FastbootAssert { variable, value } => {
             tr!("flash-step-assert", "variable" => variable.clone(), "value" => value.clone())
         }
-        FlashStep::FastbootFlash { partition, file } => {
+        FlashStep::FastbootFlash { partition, file, .. } => {
             tr!("flash-step-flash", "file" => file.clone(), "partition" => partition.clone())
         }
         FlashStep::FastbootErase { partition } => {

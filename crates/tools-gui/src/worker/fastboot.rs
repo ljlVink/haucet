@@ -351,7 +351,7 @@ fn device_json(info: &hm_fastboot::nusb::DeviceInfo) -> serde_json::Value {
     })
 }
 
-pub(super) fn flash(image: &Path, target: &str) -> Result<WorkerResult> {
+pub(super) fn flash(image: &Path, target: &str, no_ultraflash: bool) -> Result<WorkerResult> {
     let runtime = runtime()?;
     runtime.block_on(async {
         use hm_fastboot::nusb::{FlashEvent, NusbFastBoot};
@@ -369,7 +369,7 @@ pub(super) fn flash(image: &Path, target: &str) -> Result<WorkerResult> {
                 emit_log(&tr!("flash-part-progress", "index" => index, "total" => total));
             }
         };
-        fb.flash_image(target, image, &mut progress)
+        fb.flash_image(target, image, no_ultraflash, &mut progress)
             .await
             .with_context(|| tr!("flash-image-error", "image" => image.display().to_string(), "target" => target.to_owned()))?;
         Ok(WorkerResult {

@@ -30,6 +30,7 @@ haucet oeminfo oeminfo.img --certificates certs
 haucet cpio ramdisk.cpio ls --recursive /
 haucet fastboot devices
 haucet fastboot flash updater updater_vendor.img
+haucet fastboot flash --no-ultraflash vendor vendor.img
 haucet fastboot getvar product
 haucet fastboot extract-part oeminfo oeminfo.img
 haucet fastboot analyse-storage

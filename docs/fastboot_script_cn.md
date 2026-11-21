@@ -84,6 +84,15 @@ Haucet 刷机脚本(`haucet-flash.json`)是一份声明式 JSON 文档,描述一
 
 设备支持 Ultraflash 时自动走 Ultraflash 协议,否则自动回退标准 download/flash,Android sparse 镜像自动分片——与 `haucet fastboot flash` 命令行为一致,无需关心细节。
 
+设置 `"no_ultraflash": true` 可完全跳过 Ultraflash 握手,强制走标准 download/flash 路径(与 `haucet fastboot flash --no-ultraflash` 相同):
+
+```json
+{ "type": "fastboot_flash", "partition": "boot", "file": "images/boot.img", "no_ultraflash": true }
+```
+
+该字段可选,默认 `false`;序列化默认脚本时会被省略,已有脚本不受影响。
+
+
 ### fastboot_erase — 擦除分区
 
 ```json

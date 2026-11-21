@@ -86,6 +86,15 @@ Reads `getvar <variable>` and aborts unless it equals `value`. Place it before a
 
 Uses the Ultraflash protocol when the device supports it and otherwise falls back to standard download/flash with automatic Android sparse splitting — identical to `haucet fastboot flash`, no configuration needed.
 
+Set `"no_ultraflash": true` to skip the Ultraflash handshake entirely and force the standard download/flash path (same as `haucet fastboot flash --no-ultraflash`):
+
+```json
+{ "type": "fastboot_flash", "partition": "boot", "file": "images/boot.img", "no_ultraflash": true }
+```
+
+The field is optional, defaults to `false`, and is omitted when serializing default scripts — existing scripts stay valid and unchanged.
+
+
 ### fastboot_erase — erase a partition
 
 ```json

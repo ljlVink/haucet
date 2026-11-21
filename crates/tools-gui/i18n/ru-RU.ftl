@@ -325,6 +325,7 @@ target-partition = Целевой раздел
 target-partition-hint = Имя раздела, например updater, ramdisk или vendor
 flash-data-warning = ⚠ Прошивка перезапишет данные раздела на устройстве. Проверьте имя раздела и образ.
 flash-image-hint = Прошить образ в целевой раздел (поддерживаются raw и Android sparse)
+flash-skip-ultraflash = Пропустить рукопожатие ultraflash (использовать обычную прошивку)
 status-parse-error = Не удалось разобрать результат поиска: {$error}
 
 fastboot-storage-title = Анализ хранилища

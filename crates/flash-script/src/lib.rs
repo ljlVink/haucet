@@ -93,7 +93,7 @@ pub fn describe(step: &FlashStep) -> String {
             format!("wait for fastboot device (up to {timeout_secs}s)")
         }
         FlashStep::FastbootAssert { variable, value } => format!("assert {variable} = {value}"),
-        FlashStep::FastbootFlash { partition, file } => format!("flash {file} to {partition}"),
+        FlashStep::FastbootFlash { partition, file, .. } => format!("flash {file} to {partition}"),
         FlashStep::FastbootErase { partition } => format!("erase {partition}"),
         FlashStep::FastbootOem { command } => format!("oem {command}"),
         FlashStep::FastbootReboot { mode } => format!("reboot ({})", mode_name(*mode)),
@@ -269,7 +269,7 @@ fn run_step(
                 Ok(())
             })
         }
-        FlashStep::FastbootFlash { partition, .. } => {
+        FlashStep::FastbootFlash { partition, no_ultraflash, .. } => {
             let file = resolved
                 .file
                 .as_deref()
@@ -277,6 +277,7 @@ fn run_step(
             let host = RefCell::new(host);
             let partition = partition.clone();
             let file = file.to_owned();
+            let no_ultraflash = *no_ultraflash;
             with_fastboot(runtime, move |mut fb| async move {
                 let mut progress = |event: hm_fastboot::nusb::FlashEvent<'_>| match event {
                     hm_fastboot::nusb::FlashEvent::Message(message) => {
@@ -286,7 +287,7 @@ fn run_step(
                         .borrow_mut()
                         .log(&format!("flash part {}/{}", index + 1, total)),
                 };
-                fb.flash_image(&partition, &file, &mut progress).await?;
+                fb.flash_image(&partition, &file, no_ultraflash, &mut progress).await?;
                 Ok(())
             })
         }

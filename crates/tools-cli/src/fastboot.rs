@@ -5,6 +5,7 @@ use hm_fastboot::nusb::{
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
+use std::time::Instant;
 
 pub async fn devices() -> Result<()> {
     let devices = hm_fastboot::nusb::devices()
@@ -41,17 +42,18 @@ pub async fn get_var(var: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn flash(partition: &str, image: &Path) -> Result<()> {
+pub async fn flash(partition: &str, image: &Path, no_ultraflash: bool) -> Result<()> {
     let mut fb = open_only().await?;
 
     let mut progress = |event: FlashEvent<'_>| match event {
         FlashEvent::Message(msg) => println!("{msg}"),
         FlashEvent::Part { index, total } => println!("Progress: {index}/{total} parts completed"),
     };
-    fb.flash_image(partition, image, &mut progress)
+    let started = Instant::now();
+    fb.flash_image(partition, image, no_ultraflash, &mut progress)
         .await
         .with_context(|| format!("failed to flash {} to {}", image.display(), partition))?;
-    println!("Flash completed");
+    println!("Flash completed in {:.2}s", started.elapsed().as_secs_f64());
     Ok(())
 }
 

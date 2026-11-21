@@ -641,17 +641,15 @@ impl NusbFastBoot {
         &mut self,
         target: &str,
         path: &Path,
+        no_ultraflash: bool,
         progress: &mut dyn FnMut(FlashEvent<'_>),
     ) -> Result<(), FlashError> {
         let mut file = std::fs::File::open(path)?;
         let file_len = file.metadata()?.len();
-        // The bootloader's ultraflash session does not handle OEMINFO, so
-        // never negotiate it for that partition and always take the standard
-        // download + flash path. The download size is a 32-bit protocol
-        // value, so images larger than 4 GiB must also use the standard
-        // path, which streams them as sequential sparse chunks.
-        let use_ultraflash = file_len <= u32::MAX as u64
+        // OEMINFO does not support ultraflash, and download lengths are 32-bit.
+        let use_ultraflash = !no_ultraflash
             && !target.eq_ignore_ascii_case("oeminfo")
+            && !target.eq_ignore_ascii_case("ptable")
             && match self.ultraflash(target).await {
                 Ok(()) => true,
                 Err(NusbFastBootError::FastbootFailed(_)) => false,
@@ -664,11 +662,6 @@ impl NusbFastBoot {
             ultraflash_raw(self, file, file_len as u32, progress).await?;
             self.ultraflash_stop().await?;
             return Ok(());
-        }
-        if file_len > u32::MAX as u64 {
-            progress(FlashEvent::Message(
-                "Image exceeds the 4 GiB download limit; using chunked sparse flashing",
-            ));
         }
         let max_download = self
             .get_var("max-download-size")

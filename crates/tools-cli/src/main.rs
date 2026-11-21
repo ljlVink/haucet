@@ -141,6 +141,9 @@ enum FastbootCommand {
         partition: String,
         /// Image file to flash
         image: PathBuf,
+        /// Skip the Ultraflash handshake and use standard Fastboot download/flash
+        #[arg(long)]
+        no_ultraflash: bool,
     },
     /// Erase a partition
     Erase {
@@ -643,9 +646,11 @@ fn run_fastboot_command(command: FastbootCommand) -> Result<()> {
                 fastboot::extract_part(&partition, &output).await
             }
             FastbootCommand::AnalyseStorage => fastboot::analyse_storage().await,
-            FastbootCommand::Flash { partition, image } => {
-                fastboot::flash(&partition, &image).await
-            }
+            FastbootCommand::Flash {
+                partition,
+                image,
+                no_ultraflash,
+            } => fastboot::flash(&partition, &image, no_ultraflash).await,
             FastbootCommand::Erase { partition } => fastboot::erase(&partition).await,
             FastbootCommand::RebootBootloader => fastboot::reboot_bootloader().await,
             FastbootCommand::RebootRecovery => fastboot::reboot_recovery().await,

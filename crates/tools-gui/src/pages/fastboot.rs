@@ -68,6 +68,7 @@ pub struct FastbootPage {
     pub extract_partition: String,
     pub extract_result: Option<ResultView>,
     pub result: Option<ResultView>,
+    pub skip_ultraflash: bool,
     pub reboot_result: Option<ResultView>,
     command: FastbootCommand,
     command_argument: String,
@@ -547,6 +548,7 @@ impl FastbootPage {
             egui::RichText::new(tr!("flash-data-warning"))
                 .color(egui::Color32::from_rgb(230, 170, 40)),
         );
+        ui.checkbox(&mut self.skip_ultraflash, tr!("flash-skip-ultraflash"));
         ui.add_space(6.0);
         let ready = !app.job_running()
             && self
@@ -568,6 +570,7 @@ impl FastbootPage {
             app.start_job(crate::worker::JobOp::FastbootFlash {
                 image: self.image.trim().to_owned(),
                 target: self.target.trim().to_owned(),
+                no_ultraflash: self.skip_ultraflash,
             });
         }
         if app.job_running() {

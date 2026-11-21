@@ -108,6 +108,7 @@ pub enum JobOp {
     FastbootFlash {
         image: String,
         target: String,
+        no_ultraflash: bool,
     },
     FastbootExtract {
         partition: String,
@@ -451,9 +452,13 @@ fn execute(op: &JobOp) -> Result<WorkerResult> {
         JobOp::FastbootStatus {} => fastboot::status(),
         JobOp::FastbootReboot {} => fastboot::reboot(),
         JobOp::FastbootCommand { command, argument } => fastboot::run_command(*command, argument),
-        JobOp::FastbootFlash { image, target } => {
+        JobOp::FastbootFlash {
+            image,
+            target,
+            no_ultraflash,
+        } => {
             ensure!(!target.trim().is_empty(), "{}", tr!("partition-name-empty"));
-            fastboot::flash(Path::new(image), target.trim())
+            fastboot::flash(Path::new(image), target.trim(), *no_ultraflash)
         }
         JobOp::FastbootExtract { partition, output } => {
             ensure!(

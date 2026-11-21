@@ -325,6 +325,7 @@ target-partition = 目标分区
 target-partition-hint = 分区名，例如 updater、ramdisk 或 vendor
 flash-data-warning = ⚠ 刷写会覆盖设备上的分区数据，请确认分区名和镜像正确。
 flash-image-hint = 把镜像刷写到目标分区（支持 raw 和 Android sparse 格式）
+flash-skip-ultraflash = 跳过 ultraflash 握手（使用标准刷写）
 status-parse-error = 解析检测结果失败：{$error}
 
 fastboot-storage-title = 存储分析
