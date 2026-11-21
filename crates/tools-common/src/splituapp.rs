@@ -50,8 +50,10 @@ pub struct Extracted {
 /// Probe a raw file for aligned APP magic within the parser's initial scan limit.
 /// This does not validate records or decompress ZIP entries.
 pub fn probe_file(input: &Path) -> Result<bool> {
-    let file = File::open(input).with_context(|| format!("opening {}", input.display()))?;
-    let mut reader = BufReader::new(file);
+    probe_magic(BufReader::new(File::open(input)?), true)
+}
+
+fn probe_magic(mut reader: impl Read, allow_nonzero_prefix: bool) -> Result<bool> {
     let mut word = [0_u8; 4];
     for _ in 0..=MAX_SCAN_LEN / 4 {
         if read_up_to(&mut reader, &mut word)? != word.len() {
@@ -60,19 +62,33 @@ pub fn probe_file(input: &Path) -> Result<bool> {
         if word == UPDATE_APP_MAGIC {
             return Ok(true);
         }
+        if !allow_nonzero_prefix && word != [0; 4] {
+            return Ok(false);
+        }
     }
     Ok(false)
 }
 
+pub(crate) fn probe_zip<R: Read + Seek>(mut reader: R) -> Result<Option<ZipArchive<R>>> {
+    if probe_magic(&mut reader, false)? {
+        return Ok(None);
+    }
+    reader.rewind()?;
+    match ZipArchive::new(reader) {
+        Ok(archive) => Ok(Some(archive)),
+        Err(ZipError::InvalidArchive(_)) => Ok(None),
+        Err(error) => Err(error).context("probing ZIP/ZIP64 archive"),
+    }
+}
+
 pub fn inspect(input: &Path) -> Result<Index> {
     let file = File::open(input).with_context(|| format!("opening {}", input.display()))?;
-    match ZipArchive::new(BufReader::with_capacity(ZIP_BUFFER_SIZE, file)) {
-        Ok(mut archive) => inspect_archive(&mut archive),
-        Err(ZipError::InvalidArchive(_)) => {
+    match probe_zip(BufReader::with_capacity(ZIP_BUFFER_SIZE, file))? {
+        Some(mut archive) => inspect_archive(&mut archive),
+        None => {
             let file = File::open(input).with_context(|| format!("opening {}", input.display()))?;
             inspect_seekable_reader(file)
         }
-        Err(error) => Err(error).context("probing UPDATE.APP as ZIP/ZIP64 archive"),
     }
 }
 
@@ -216,19 +232,18 @@ pub fn unpack_reader<R: Read>(
 fn with_input<T>(input: &Path, read: impl FnOnce(&mut dyn Read, u64) -> Result<T>) -> Result<T> {
     let file = File::open(input).with_context(|| format!("opening {}", input.display()))?;
     let length = file.metadata()?.len();
-    match ZipArchive::new(BufReader::with_capacity(ZIP_BUFFER_SIZE, file)) {
-        Ok(mut archive) => {
+    match probe_zip(BufReader::with_capacity(ZIP_BUFFER_SIZE, file))? {
+        Some(mut archive) => {
             let entry_index = find_update_app(&mut archive)?;
             let mut entry = archive.by_index(entry_index)?;
             let size = entry.size();
             read(&mut entry, size)
         }
-        Err(ZipError::InvalidArchive(_)) => {
+        None => {
             let mut file =
                 File::open(input).with_context(|| format!("opening {}", input.display()))?;
             read(&mut file, length)
         }
-        Err(error) => Err(error).context("probing UPDATE.APP as ZIP/ZIP64 archive"),
     }
 }
 

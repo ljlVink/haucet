@@ -119,8 +119,8 @@ impl fmt::Display for PackageFormat {
 
 fn detect_format(input: &Path) -> Result<PackageFormat> {
     let file = File::open(input).with_context(|| format!("opening {}", input.display()))?;
-    match ZipArchive::new(file) {
-        Ok(mut archive) => {
+    match splituapp::probe_zip(BufReader::new(file))? {
+        Some(mut archive) => {
             let mut found = None;
             for index in 0..archive.len() {
                 let entry = archive.by_index(index)?;
@@ -148,7 +148,7 @@ fn detect_format(input: &Path) -> Result<PackageFormat> {
             }
             found.context("archive does not contain update.bin or UPDATE.APP")
         }
-        Err(ZipError::InvalidArchive(_)) => {
+        None => {
             let mut header = Vec::with_capacity(HEADER_LEN);
             File::open(input)?
                 .take(HEADER_LEN as u64)
@@ -166,7 +166,6 @@ fn detect_format(input: &Path) -> Result<PackageFormat> {
                 PackageFormat::UpdateBin
             })
         }
-        Err(error) => Err(error).context("probing ZIP/ZIP64 archive"),
     }
 }
 
