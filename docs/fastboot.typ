@@ -178,7 +178,9 @@
 
 固件的 ultraflash 会话不适用于 `oeminfo`, haucet 在协议层对该分区特判：不发送 `ultraflash:oeminfo`, 始终走标准 `download` + `flash` 路径.
 
-`download` 的尺寸是 32 位值 (8 个十六进制字符), 超过 4 GiB 的镜像无法放入单个 ultraflash 会话, haucet 对这类镜像同样不发 `ultraflash`, 直接走标准路径: 按 `max-download-size` 把原始镜像拆成多个稀疏镜像分块刷写.
+`download` 的长度字段是 8 位十六进制无符号数：2 GiB 编码为 `80000000`，单次上限为 `ffffffff` 字节。镜像达到 4 GiB 时，haucet 不发 `ultraflash`，改走标准路径，按 `max-download-size` 分块刷写。
+
+设备的 `DATA` 回包长度必须与请求完全相同。不一致时，haucet 会报告请求值和回包值，不发送镜像数据，也不发送会话收尾命令：此时设备可能仍将后续字节视为镜像内容。
 
 
 #table(

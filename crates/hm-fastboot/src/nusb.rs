@@ -73,6 +73,10 @@ pub enum NusbFastBootError {
     Transfer(#[from] TransferError),
     #[error("Fastboot client failure: {0}")]
     FastbootFailed(String),
+    #[error(
+        "Fastboot download length mismatch: requested {requested:#010x}, device reported {reported:#010x}"
+    )]
+    DownloadSizeMismatch { requested: u32, reported: u32 },
     #[error("Unexpected fastboot response")]
     FastbootUnexpectedReply,
     #[error("Unknown fastboot response: {0}")]
@@ -181,6 +185,23 @@ pub struct NusbFastBoot {
 const HARMONY_BOOT_ID: &[(u16, u16)] = &[(0x12d1, 0x1100), (0x12d1, 0x1101)];
 const EXTRACT_PART_CHUNK_SIZE: u64 = 64 * 1024 * 1024;
 const DOWNLOAD_CHUNK_SIZE: u32 = 1024 * 1024;
+
+fn download_ready(requested: u32, response: FastBootResponse) -> Result<bool, NusbFastBootError> {
+    match response {
+        FastBootResponse::Info(i) => info!("info: {i}"),
+        FastBootResponse::Text(t) => info!("Text: {t}"),
+        FastBootResponse::Data(reported) if reported == requested => return Ok(true),
+        FastBootResponse::Data(reported) => {
+            return Err(NusbFastBootError::DownloadSizeMismatch {
+                requested,
+                reported,
+            });
+        }
+        FastBootResponse::Okay(_) => return Err(NusbFastBootError::FastbootUnexpectedReply),
+        FastBootResponse::Fail(fail) => return Err(NusbFastBootError::FastbootFailed(fail)),
+    }
+    Ok(false)
+}
 
 impl NusbFastBoot {
     pub fn find_fastboot_interface(info: &DeviceInfo) -> Option<u8> {
@@ -339,19 +360,8 @@ impl NusbFastBoot {
         let cmd = FastBootCommand::<&str>::Download(size);
         self.send_command(cmd).await?;
         loop {
-            let resp = self.read_response().await?;
-            match resp {
-                FastBootResponse::Info(i) => info!("info: {i}"),
-                FastBootResponse::Text(t) => info!("Text: {}", t),
-                FastBootResponse::Data(size) => {
-                    return Ok(DataDownload::new(self, size));
-                }
-                FastBootResponse::Okay(_) => {
-                    return Err(NusbFastBootError::FastbootUnexpectedReply);
-                }
-                FastBootResponse::Fail(fail) => {
-                    return Err(NusbFastBootError::FastbootFailed(fail));
-                }
+            if download_ready(size, self.read_response().await?)? {
+                return Ok(DataDownload::new(self, size));
             }
         }
     }
@@ -649,10 +659,10 @@ impl NusbFastBoot {
             };
         if use_ultraflash {
             progress(FlashEvent::Message("Using Ultraflash protocol"));
-            let download_result = ultraflash_raw(self, file, file_len as u32, progress).await;
-            let stop_result = self.ultraflash_stop().await;
-            download_result?;
-            stop_result?;
+            // Only finalize after the device acknowledges the entire download. On
+            // error it may still interpret OUT transfers as image bytes, not commands.
+            ultraflash_raw(self, file, file_len as u32, progress).await?;
+            self.ultraflash_stop().await?;
             return Ok(());
         }
         if file_len > u32::MAX as u64 {
